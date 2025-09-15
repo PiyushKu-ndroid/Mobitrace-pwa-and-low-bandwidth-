@@ -53,36 +53,45 @@ function showView(name){
 
 /* Splash -> App: ALL STARTUP LOGIC CONSOLIDATED HERE */
 window.addEventListener("load", () => {
-    // Correctly handle URL parameters here, AFTER the page loads
-    const urlParams = new URLSearchParams(window.location.search);
-    const viewName = urlParams.get('view');
-    const busIdFromUrl = urlParams.get('busId');
+    try {
+        // Handle URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewName = urlParams.get('view');
+        const busIdFromUrl = urlParams.get('busId');
 
-    // A deliberate delay to ensure a smooth transition and prevent looping
-    setTimeout(() => {
+        // Delay to allow smooth transition
+        setTimeout(() => {
+            // Always hide splash even if something breaks
+            splash.classList.add("hidden");
+            app.classList.remove("hidden");
+
+            if (viewName) {
+                showView(viewName);
+                if (viewName === "driver" && busIdFromUrl) {
+                    if (driverBusIdInput && driverStatusDiv) {
+                        driverBusIdInput.value = busIdFromUrl;
+                        driverStatusDiv.innerText = `Status: Bus ID "${busIdFromUrl}" pre-filled from QR code.`;
+                    }
+                }
+            } else {
+                showView("home");
+            }
+
+            // Fix map resize issue on mobile
+            setTimeout(() => {
+                if (window.myMap) window.myMap.invalidateSize();
+            }, 500);
+
+        }, 500);
+
+    } catch (err) {
+        console.error("Error during load:", err);
+        // Make sure splash always hides
         splash.classList.add("hidden");
         app.classList.remove("hidden");
-        
-        if (viewName) {
-            showView(viewName);
-            if (viewName === "driver" && busIdFromUrl) {
-                if (driverBusIdInput && driverStatusDiv) {
-                    driverBusIdInput.value = busIdFromUrl;
-                    driverStatusDiv.innerText = `Status: Bus ID "${busIdFromUrl}" pre-filled from QR code.`;
-                }
-            }
-        } else {
-            showView("home");
-        }
-
-        // Fix map resize issue on mobile
-        setTimeout(() => {
-            if (window.myMap) {
-                window.myMap.invalidateSize();
-            }
-        }, 500);
-    }, 500); // Wait 500ms
+    }
 });
+
 
 /* header buttons */
 document.getElementById("btnHome").addEventListener("click", () => showView("home"));
@@ -563,3 +572,4 @@ if ('serviceWorker' in navigator) {
       .catch((err) => console.log("Service Worker registration failed:", err));
   });
 }
+
